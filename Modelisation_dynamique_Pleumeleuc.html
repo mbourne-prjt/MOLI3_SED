@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modélisation dynamique des flux — Plateforme de Pleumeleuc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FBF8F1; --ink:#22303A; --accent:#33475B; --green:#2E7D4F;
+    --gold:#C8902A; --red:#B24A3A; --blue:#3E6E8E; --mut:#6B7785; --line:#E2DAC9;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:'EB Garamond',Garamond,'Times New Roman',serif;font-size:17px;line-height:1.55}
+  .wrap{max-width:1120px;margin:0 auto;padding:46px 28px 90px}
+  header{border-bottom:2px solid var(--accent);padding-bottom:18px;margin-bottom:8px}
+  .kicker{font-size:.78rem;letter-spacing:.22em;text-transform:uppercase;color:var(--green);font-weight:500}
+  h1{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:2.5rem;line-height:1.08;
+    margin:.18em 0 .12em;color:var(--accent);letter-spacing:.01em}
+  .sub{color:var(--mut);font-style:italic;font-size:1.02rem}
+  .exante{display:inline-block;margin-top:10px;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--gold);border:1px solid var(--gold);border-radius:2px;padding:3px 9px}
+  section{margin-top:48px}
+  h2{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:1.72rem;color:var(--accent);
+    margin:0 0 2px;display:flex;align-items:baseline;gap:.5em}
+  h2 .n{font-size:1rem;color:var(--green);font-variant-numeric:tabular-nums}
+  .lead{color:var(--ink);margin:.2em 0 22px;max-width:78ch}
+  .panel{display:grid;grid-template-columns:1.55fr 1fr;gap:30px;align-items:start}
+  @media(max-width:860px){.panel{grid-template-columns:1fr}}
+  .viz{background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px 14px 8px;
+    box-shadow:0 1px 0 rgba(34,48,58,.04),0 10px 28px -22px rgba(34,48,58,.5)}
+  .viz h3{margin:2px 4px 6px;font-family:'Cormorant Garamond',serif;font-weight:600;
+    font-size:1.12rem;color:var(--accent)}
+  canvas{width:100%;height:auto;display:block}
+  .cap{font-size:.82rem;color:var(--mut);font-style:italic;margin:6px 4px 2px;line-height:1.4}
+  .controls{padding-top:4px}
+  .ctl{margin-bottom:20px}
+  .ctl label{display:flex;justify-content:space-between;font-size:.95rem;color:var(--accent);font-weight:500;margin-bottom:5px}
+  .ctl label .val{font-variant-numeric:tabular-nums;color:var(--ink);background:#fff;border:1px solid var(--line);
+    border-radius:3px;padding:0 8px;min-width:62px;text-align:right}
+  input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:var(--line);border-radius:3px;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+    background:var(--accent);cursor:pointer;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--accent);
+    cursor:pointer;border:2px solid #fff}
+  .kpis{margin-top:6px;border-top:1px solid var(--line);padding-top:14px}
+  .kpi{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px dotted var(--line)}
+  .kpi .k{font-size:.9rem;color:var(--mut)}
+  .kpi .v{font-variant-numeric:tabular-nums;font-weight:500;font-size:1.06rem}
+  .v.ok{color:var(--green)} .v.warn{color:var(--gold)} .v.bad{color:var(--red)} .v.neu{color:var(--accent)}
+  .verdict{margin-top:12px;font-style:italic;font-size:.92rem;color:var(--ink);
+    background:#fff;border-left:3px solid var(--green);padding:9px 12px;border-radius:0 4px 4px 0}
+  footer{margin-top:60px;border-top:1px solid var(--line);padding-top:18px;color:var(--mut);font-size:.86rem}
+  footer b{color:var(--accent)}
+  .eq{font-family:'EB Garamond',serif;font-style:italic;color:var(--accent)}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.82rem;color:var(--mut);margin:2px 4px 0}
+  .legend i{display:inline-block;width:22px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">Mémoire MOLI · Groupe Setin / LTM · Plateforme de Pleumeleuc</div>
+    <h1>Modélisation dynamique des flux</h1>
+    <div class="sub">Congestion des allées (LWR · Godunov) et capacité opérationnelle (SED · M/M/c) — recalées sur la géométrie réelle (DXF 1:300) et les données 2025</div>
+    <span class="exante">Résultats projetés · posture ex-ante</span>
+  </header>
+
+  <!-- ============ LWR ============ -->
+  <section id="lwr">
+    <h2><span class="n">1.</span> Congestion des allées — modèle LWR sur la dorsale de la cellule C</h2>
+    <p class="lead">Équation de conservation <span class="eq">∂ρ/∂t + ∂q/∂x = 0</span> avec diagramme fondamental de Greenshields, résolue par schéma de Godunov. La porte inter-cellules constitue un goulot dont la capacité dépend de sa largeur (croisement bidirectionnel). Faites varier la demande de pointe et la largeur de porte : la congestion n'apparaît que lorsque la demande dépasse la capacité du goulot.</p>
+    <div class="panel">
+      <div>
+        <div class="viz">
+          <h3>Diagramme espace–temps de l'occupation</h3>
+          <canvas id="cv_heat" width="760" height="330"></canvas>
+          <div class="legend"><span><i style="background:linear-gradient(90deg,#fff,#2E7D4F,#C8902A,#B24A3A)"></i>occupation ρ/ρ_max : 0 % → 100 %</span></div>
+          <div class="cap" id="cap_heat"></div>
+        </div>
+        <div class="viz" style="margin-top:18px">
+          <h3>Diagramme fondamental débit–densité (Greenshields)</h3>
+          <canvas id="cv_fd" width="760" height="300"></canvas>
+          <div class="legend">
+            <span><i style="background:var(--green)"></i>dorsale courante</span>
+            <span><i style="background:var(--red)"></i>porte (goulot)</span>
+            <span><i style="background:var(--accent)"></i>demande de pointe</span>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="ctl">
+          <label>Demande de pointe <span class="val"><span id="v_dem">130</span> c/h</span></label>
+          <input type="range" id="s_dem" min="50" max="300" step="5" value="130">
+        </div>
+        <div class="ctl">
+          <label>Largeur de la porte <span class="val"><span id="v_door">7,0</span> m</span></label>
+          <input type="range" id="s_door" min="4" max="10" step="0.5" value="7">
+        </div>
+        <div class="ctl">
+          <label>Vitesse libre dorsale <span class="val"><span id="v_vf">10</span> km/h</span></label>
+          <input type="range" id="s_vf" min="6" max="14" step="0.5" value="10">
+        </div>
+        <div class="kpis">
+          <div class="kpi"><span class="k">Capacité dorsale courante</span><span class="v neu" id="k_capA">—</span></div>
+          <div class="kpi"><span class="k">Capacité porte (goulot)</span><span class="v neu" id="k_capD">—</span></div>
+          <div class="kpi"><span class="k">Longueur de file max</span><span class="v" id="k_qlen">—</span></div>
+          <div class="kpi"><span class="k">Temps de résorption</span><span class="v" id="k_res">—</span></div>
+        </div>
+        <div class="verdict" id="lwr_verdict">—</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SED ============ -->
+  <section id="sed">
+    <h2><span class="n">2.</span> Capacité opérationnelle — SED (réception · mise en stock · préparation)</h2>
+    <p class="lead">Approximation fluide de la simulation à événements discrets, pour l'exploration en direct (la SED stochastique complète — 40 réplications, IC 95 % — figure dans le mémoire). Réception sur 4 quais (M/M/4), 16 opérateurs polyvalents en deux vacations, préparation lancée par vagues. On éprouve ici l'effet du dimensionnement de la main-d'œuvre.</p>
+    <div class="panel">
+      <div>
+        <div class="viz">
+          <h3>Mise en stock — tampon de palettes &amp; opérateurs</h3>
+          <canvas id="cv_put" width="760" height="270"></canvas>
+          <div class="legend">
+            <span><i style="background:var(--gold)"></i>palettes en attente</span>
+            <span><i style="background:var(--green)"></i>opérateurs réception/MES occupés</span>
+          </div>
+          <div class="cap">Profil horaire 06h30 → 18h00. Vacations grisées : 8 opérateurs (matin / soir), 16 de 10h à 14h.</div>
+        </div>
+        <div class="viz" style="margin-top:18px">
+          <h3>Préparation par vagues — avancement &amp; en-cours</h3>
+          <canvas id="cv_pick" width="760" height="270"></canvas>
+          <div class="legend">
+            <span><i style="background:var(--blue)"></i>lignes lancées</span>
+            <span><i style="background:var(--green)"></i>lignes préparées</span>
+            <span><i style="background:var(--red)"></i>en-cours / backlog</span>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="ctl">
+          <label>Opérateurs réception/MES <em style="font-weight:400;color:var(--mut)">(matin)</em> <span class="val"><span id="v_rp">2</span></span></label>
+          <input type="range" id="s_rp" min="1" max="4" step="1" value="2">
+        </div>
+        <div class="ctl">
+          <label>Préparateurs <em style="font-weight:400;color:var(--mut)">(plein effectif)</em> <span class="val"><span id="v_pk">9</span></span></label>
+          <input type="range" id="s_pk" min="4" max="12" step="1" value="9">
+        </div>
+        <div class="ctl">
+          <label>Temps/ligne matériaux <span class="val"><span id="v_mat">5,0</span> min</span></label>
+          <input type="range" id="s_mat" min="3" max="7" step="0.5" value="5">
+        </div>
+        <div class="ctl">
+          <label>Lignes à préparer / jour <span class="val"><span id="v_lines">457</span></span></label>
+          <input type="range" id="s_lines" min="300" max="700" step="10" value="457">
+        </div>
+        <div class="kpis">
+          <div class="kpi"><span class="k">Occupation des quais (M/M/4)</span><span class="v ok" id="k_dock">≈ 19 %</span></div>
+          <div class="kpi"><span class="k">Tampon mise en stock (pic)</span><span class="v" id="k_buf">—</span></div>
+          <div class="kpi"><span class="k">Résorption du tampon</span><span class="v" id="k_bufclear">—</span></div>
+          <div class="kpi"><span class="k">Utilisation préparateurs</span><span class="v" id="k_pku">—</span></div>
+          <div class="kpi"><span class="k">Backlog préparation fin de jour</span><span class="v" id="k_back">—</span></div>
+        </div>
+        <div class="verdict" id="sed_verdict">—</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p><b>Articulation chapitre 7.</b> La SED généralise en régime non stationnaire le modèle <b>M/M/c</b> et la <b>loi de Little</b> (L = λ·W). Le modèle M/M/4 analytique de la réception (ρ ≈ 0,29 ; P(attente) ≈ 0,034 ; W<sub>q</sub> ≈ 0,4 min) confirme que les quais ne sont jamais saturants — la SED révèle que la contrainte se déplace vers la main-d'œuvre de mise en stock aux heures de pointe. Le LWR retient l'analogie « fluide » là où elle est valide (allées), à l'exclusion de Navier-Stokes (hypothèses de continuum non réunies).</p>
+    <p style="margin-top:8px">Géométrie : longueur de dorsale 148 m, portes 7 m, 4 quais autobloquants (cellule C) — DXF au 1:300. Données : tableau de bord d'exploitation 2025 (TDC). <b>Auteur : Mario Bourne.</b></p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const ACC="#33475B",GRN="#2E7D4F",GOLD="#C8902A",RED="#B24A3A",BLUE="#3E6E8E",MUT="#6B7785",LINE="#E2DAC9";
+const f1=x=>x.toFixed(1).replace('.',','), f0=x=>Math.round(x).toString();
+
+/* ---------- LWR : Godunov ---------- */
+const L=148, dx=1.0, VEH=7.0, RHOMAX=1/VEH;
+const DOOR0=70, T_LWR=900, t_peak=300, sig=85, base_d=45;
+function doorPenalty(width){ // 4m->0.30 ... 10m->~0.80 (croisement alterné)
+  return Math.max(0.30, Math.min(0.95, 0.30+(width-4)*0.0833));
+}
+function runLWR(peak, doorW, vfk){
+  const vf=vfk/3.6, vfd=5/3.6, N=Math.round(L/dx);
+  const dt=0.9*dx/vf, steps=Math.round(T_LWR/dt);
+  const door1=DOOR0+doorW, pen=doorPenalty(doorW);
+  const VF=new Float64Array(N), QMAX=new Float64Array(N), RC=RHOMAX/2;
+  for(let i=0;i<N;i++){const x=(i+.5)*dx; const ind=(x>=DOOR0&&x<door1);
+    VF[i]=ind?vfd:vf; QMAX[i]=VF[i]*RHOMAX/4*(ind?pen:1);}
+  const ib=Math.max(0,Math.floor(DOOR0/dx));
+  let rho=new Float64Array(N);
+  const dem=(rho,i)=>{const q=VF[i]*rho*(1-rho/RHOMAX);return rho<=RC?q:QMAX[i];};
+  const sup=(rho,i)=>{const q=VF[i]*rho*(1-rho/RHOMAX);return rho<=RC?QMAX[i]:q;};
+  const demand_in=t=>{const g=Math.exp(-Math.pow((t-t_peak)/sig,2));return (base_d+(peak-base_d)*g)/3600;};
+  const nrec=240, rec=Math.max(1,Math.floor(steps/nrec));
+  const H=[], times=[];
+  for(let n=0;n<steps;n++){
+    const t=n*dt; const F=new Float64Array(N+1);
+    for(let i=0;i<N-1;i++) F[i+1]=Math.min(dem(rho[i],i),sup(rho[i+1],i+1));
+    F[0]=Math.min(demand_in(t),sup(rho[0],0));
+    F[N]=dem(rho[N-1],N-1);
+    const nr=new Float64Array(N);
+    for(let i=0;i<N;i++){let v=rho[i]-dt/dx*(F[i+1]-F[i]); nr[i]=v<0?0:(v>RHOMAX?RHOMAX:v);}
+    rho=nr;
+    if(n%rec===0){H.push(rho.slice()); times.push(t/60);}
+  }
+  // file (occ>50%) max + résorption
+  let qmax=0, ipeak=0;
+  const qlen=row=>{let c=0;for(const v of row) if(v>0.5*RHOMAX)c++;return c*dx;};
+  H.forEach((r,k)=>{const q=qlen(r); if(q>qmax){qmax=q;ipeak=k;}});
+  let tres=null;
+  for(let k=ipeak;k<H.length;k++){ if(qlen(H[k])<2){tres=times[k];break;} }
+  const capA=vf*RHOMAX/4*3600, capD=QMAX[ib]*3600;
+  return {H,times,N,capA,capD,qmax,tres,pen,vf,vfd,doorW,door1,peak};
+}
+function drawHeat(R){
+  const cv=$("cv_heat"),ctx=cv.getContext("2d"),W=cv.width,Hh=cv.height;
+  const padL=46,padB=30,padT=8,padR=12, pw=W-padL-padR, ph=Hh-padT-padB;
+  ctx.clearRect(0,0,W,Hh);
+  const rows=R.H.length, cols=R.N;
+  const cw=pw/cols, chh=ph/rows;
+  const col=v=>{ // 0..1 -> ivory->green->gold->red
+    const stops=[[251,248,241],[207,227,214],[127,181,154],[46,125,79],[200,144,42],[178,74,58]];
+    const p=Math.max(0,Math.min(1,v))*(stops.length-1), i=Math.floor(p), f=p-i;
+    const a=stops[i],b=stops[Math.min(stops.length-1,i+1)];
+    return `rgb(${a[0]+(b[0]-a[0])*f|0},${a[1]+(b[1]-a[1])*f|0},${a[2]+(b[2]-a[2])*f|0})`;
+  };
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+    ctx.fillStyle=col(R.H[r][c]/RHOMAX);
+    ctx.fillRect(padL+c*cw, padT+(rows-1-r)*chh, Math.ceil(cw)+0.5, Math.ceil(chh)+0.5);
+  }
+  // porte
+  ctx.strokeStyle=ACC; ctx.setLineDash([4,3]); ctx.lineWidth=1;
+  const xdoor0=padL+DOOR0/L*pw, xdoor1=padL+R.door1/L*pw;
+  ctx.beginPath();ctx.moveTo(xdoor0,padT);ctx.lineTo(xdoor0,padT+ph);
+  ctx.moveTo(xdoor1,padT);ctx.lineTo(xdoor1,padT+ph);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=ACC;ctx.font="italic 11px 'EB Garamond',serif";
+  ctx.fillText("porte "+f1(R.doorW)+" m",xdoor1+5,padT+14);
+  // axes
+  ctx.strokeStyle=ACC;ctx.lineWidth=1;ctx.beginPath();
+  ctx.moveTo(padL,padT);ctx.lineTo(padL,padT+ph);ctx.lineTo(padL+pw,padT+ph);ctx.stroke();
+  ctx.fillStyle=MUT;ctx.font="12px 'EB Garamond',serif";ctx.textAlign="center";
+  for(let x=0;x<=L;x+=37){ctx.fillText(x,padL+x/L*pw,padT+ph+16);}
+  ctx.fillText("position x (m)",padL+pw/2,Hh-4);
+  ctx.save();ctx.translate(13,padT+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText("temps (min)",0,0);ctx.restore();
+  ctx.textAlign="right";
+  for(let m=0;m<=15;m+=3){ctx.fillText(m,padL-5,padT+ph-m/15*ph+4);}
+  ctx.textAlign="left";
+}
+function drawFD(R){
+  const cv=$("cv_fd"),ctx=cv.getContext("2d"),W=cv.width,Hh=cv.height;
+  const padL=52,padB=34,padT=10,padR=14,pw=W-padL-padR,ph=Hh-padT-padB;
+  ctx.clearRect(0,0,W,Hh);
+  const qm=R.capA*1.12, xs=o=>padL+o*pw, ys=q=>padT+ph-q/qm*ph;
+  // grid
+  ctx.strokeStyle="#EFEAE0";ctx.lineWidth=1;
+  for(let g=0;g<=1;g+=0.2){ctx.beginPath();ctx.moveTo(xs(g),padT);ctx.lineTo(xs(g),padT+ph);ctx.stroke();}
+  // curves
+  const curve=(vf,pen,color)=>{ctx.strokeStyle=color;ctx.lineWidth=2.4;ctx.beginPath();
+    for(let k=0;k<=200;k++){const o=k/200,rho=o*RHOMAX;const q=vf*rho*(1-rho/RHOMAX)*3600*pen;
+      const X=xs(o),Y=ys(q);k?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}ctx.stroke();};
+  curve(R.vf,1,GRN); curve(R.vfd,R.pen,RED);
+  // demande & seuils
+  const hline=(q,color,dash,label,below)=>{ctx.strokeStyle=color;ctx.setLineDash(dash);ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.moveTo(padL,ys(q));ctx.lineTo(padL+pw,ys(q));ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=color;ctx.font="italic 12px 'EB Garamond',serif";ctx.textAlign="left";
+    ctx.fillText(label,padL+6,ys(q)+(below?14:-5));};
+  hline(R.peak,ACC,[2,2],"pic de demande ≈ "+f0(R.peak)+"/h",false);
+  hline(R.capD,RED,[5,3],"capacité porte ≈ "+f0(R.capD)+"/h",true);
+  hline(base_d,MUT,[2,3],"trafic courant ≈ "+base_d+"/h",false);
+  // axes
+  ctx.strokeStyle=ACC;ctx.lineWidth=1;ctx.beginPath();
+  ctx.moveTo(padL,padT);ctx.lineTo(padL,padT+ph);ctx.lineTo(padL+pw,padT+ph);ctx.stroke();
+  ctx.fillStyle=MUT;ctx.font="12px 'EB Garamond',serif";ctx.textAlign="center";
+  for(let g=0;g<=100;g+=20)ctx.fillText(g,xs(g/100),padT+ph+16);
+  ctx.fillText("occupation ρ/ρ_max (%)",padL+pw/2,Hh-3);
+  ctx.textAlign="right";
+  for(let q=0;q<=qm;q+=100)ctx.fillText(f0(q),padL-5,ys(q)+4);
+  ctx.save();ctx.translate(14,padT+ph/2);ctx.rotate(-Math.PI/2);ctx.textAlign="center";
+  ctx.fillText("débit q (caristes/h)",0,0);ctx.restore();
+}
+function updateLWR(){
+  const peak=+$("s_dem").value, doorW=+$("s_door").value, vfk=+$("s_vf").value;
+  $("v_dem").textContent=peak; $("v_door").textContent=f1(doorW); $("v_vf").textContent=f1(vfk).replace(',0','');
+  const R=runLWR(peak,doorW,vfk);
+  drawHeat(R); drawFD(R);
+  $("k_capA").textContent="≈ "+f0(R.capA)+" c/h";
+  $("k_capD").textContent="≈ "+f0(R.capD)+" c/h";
+  const congested=peak>R.capD;
+  const qe=$("k_qlen"), re=$("k_res");
+  qe.textContent=congested?("≈ "+f1(R.qmax)+" m"):"aucune";
+  qe.className="v "+(R.qmax>25?"bad":R.qmax>0.5?"warn":"ok");
+  re.textContent=congested?(R.tres?("≈ "+f1(R.tres)+" min"):"> 15 min"):"—";
+  re.className="v "+(R.tres&&R.tres<12?"warn":(congested?"bad":"ok"));
+  $("cap_heat").textContent=congested
+    ? "Au pic, la demande ("+f0(peak)+" c/h) dépasse la capacité de la porte ("+f0(R.capD)+" c/h) : une file remonte en amont (≈ "+f1(R.qmax)+" m)."
+    : "La demande de pointe ("+f0(peak)+" c/h) reste sous la capacité de la porte ("+f0(R.capD)+" c/h) : écoulement libre, pas de congestion.";
+  $("lwr_verdict").innerHTML=congested
+    ? "Congestion <b>transitoire</b> au goulot. Levier : <b>étaler le pic</b> (décaler le lancement de vague) plutôt qu'élargir la porte."
+    : "Écoulement <b>fluide</b> : la dorsale absorbe la demande sans former de file.";
+}
+
+/* ---------- SED : approximation fluide ---------- */
+const DAYm=690, PAL=26, NTRK=10, UNLOAD=35, FRAC_E=0.165, PICK_E=2.5;
+const WAVES=[[30,0.35],[270,0.35],[480,0.30]];
+const SHIFT=t=>(t<210?0:(t<450?1:2)); // 0 matin(8) 1 plein(16) 2 soir(8)
+function gauss(t,mu,s){return Math.exp(-0.5*Math.pow((t-mu)/s,2))/(s*Math.sqrt(2*Math.PI));}
+function runSED(rpMorning, pickers, matTime, lines){
+  // 10 camions : temps = quantiles de N(170,95) ; déchargement 35 min monopolise 1 opérateur,
+  // puis 26 palettes sont libérées dans le tampon de mise en stock.
+  const Z=[-1.645,-1.036,-0.674,-0.385,-0.126,0.126,0.385,0.674,1.036,1.645];
+  const tArr=Z.map(z=>Math.max(5,Math.min(DAYm-60,170+95*z)));
+  const rpCap=s=>(s===0?rpMorning:(s===1?4:2));
+  const RATE_PUT=1/1.9;                       // pal/min/opérateur (cycle ~1,9 min)
+  // palettes libérées progressivement pendant le déchargement (enlevées au fil de l'eau)
+  const palIn=new Float64Array(DAYm+1);
+  tArr.forEach(ta=>{const a=Math.round(ta),z=Math.min(DAYm,Math.round(ta+UNLOAD));
+    for(let t=a;t<=z;t++) palIn[t]+=PAL/(z-a+1);});
+  const buf=new Float64Array(DAYm+1), occ=new Float64Array(DAYm+1);
+  let b=0,bufPeak=0,clearT=null;
+  for(let t=0;t<=DAYm;t++){
+    const capOps=rpCap(SHIFT(t));
+    // déchargement : ~0,6 opérateur-équivalent par camion (il range au fil de l'eau)
+    let nd=0; tArr.forEach(ta=>{if(t>=ta && t<ta+UNLOAD)nd++;});
+    const unloading=Math.min(nd,capOps)*0.6;
+    const putOps=Math.max(0,capOps-unloading);
+    const cap=putOps*RATE_PUT;
+    b=Math.max(0,b+palIn[t]-cap);
+    const served=Math.min(cap,palIn[t]+(t>0?buf[t-1]:0));
+    occ[t]=Math.min(capOps, unloading + served/RATE_PUT);
+    buf[t]=b; if(b>bufPeak)bufPeak=b;
+    if(clearT===null && t>240 && b<0.8) clearT=t;
+  }
+  // préparation : vagues, capacité préparateurs (matin ~5/9, plein pickers, soir ~4/9)
+  const pkCap=s=>(s===0?Math.max(1,Math.round(pickers*5/9)):(s===1?pickers:Math.max(1,Math.round(pickers*4/9))));
+  const avgPick=FRAC_E*PICK_E+(1-FRAC_E)*matTime, RATE_PK=1/avgPick;
+  const rel=new Float64Array(DAYm+1), done=new Float64Array(DAYm+1), wip=new Float64Array(DAYm+1);
+  let R=0,D=0; const relStep=new Float64Array(DAYm+1);
+  WAVES.forEach(([wt,fr])=>{relStep[wt]+=lines*fr;});
+  let pkBusyInt=0,pkCapInt=0;
+  for(let t=0;t<=DAYm;t++){
+    R+=relStep[t];
+    const cap=pkCap(SHIFT(t))*RATE_PK;
+    const avail=R-D; const serve=Math.min(cap,avail);
+    D+=serve; rel[t]=R; done[t]=D; wip[t]=Math.max(0,R-D);
+    pkBusyInt+=serve/RATE_PK; pkCapInt+=pkCap(SHIFT(t));
+  }
+  return {buf,occ,bufPeak,clearT,rel,done,wip,pkU:pkBusyInt/pkCapInt,
+          backlog:Math.max(0,R-D),lines};
+}
+function axesTime(ctx,padL,padT,pw,ph,Hh,ymax,ylabel){
+  // shifts shading
+  const xt=t=>padL+t/DAYm*pw;
+  ctx.fillStyle="rgba(51,71,91,0.05)";
+  ctx.fillRect(xt(0),padT,xt(210)-xt(0),ph); ctx.fillRect(xt(450),padT,xt(DAYm)-xt(450),ph);
+  ctx.strokeStyle="#E7E0D2";ctx.setLineDash([2,3]);
+  [210,450].forEach(x=>{ctx.beginPath();ctx.moveTo(xt(x),padT);ctx.lineTo(xt(x),padT+ph);ctx.stroke();});
+  ctx.setLineDash([]);
+  ctx.strokeStyle=ACC;ctx.lineWidth=1;ctx.beginPath();
+  ctx.moveTo(padL,padT);ctx.lineTo(padL,padT+ph);ctx.lineTo(padL+pw,padT+ph);ctx.stroke();
+  ctx.fillStyle=MUT;ctx.font="11px 'EB Garamond',serif";ctx.textAlign="center";
+  for(let m=0;m<=DAYm;m+=90){const h=6+((30+m)/60|0),mm=(30+m)%60;
+    ctx.fillText((h<10?"0":"")+h+"h"+(mm<10?"0":"")+mm,xt(m),padT+ph+15);}
+  ctx.textAlign="right";
+  for(let g=0;g<=ymax;g+=ymax/5)ctx.fillText(f0(g),padL-5,padT+ph-g/ymax*ph+4);
+  ctx.save();ctx.translate(13,padT+ph/2);ctx.rotate(-Math.PI/2);ctx.textAlign="center";
+  ctx.fillStyle=MUT;ctx.fillText(ylabel,0,0);ctx.restore();
+  return xt;
+}
+function line(ctx,arr,xt,ys,color,w,fill){
+  ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();
+  for(let t=0;t<arr.length;t++){const X=xt(t),Y=ys(arr[t]);t?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}
+  ctx.stroke();
+  if(fill){ctx.lineTo(xt(arr.length-1),ys(0));ctx.lineTo(xt(0),ys(0));ctx.closePath();
+    ctx.fillStyle=fill;ctx.fill();}
+}
+function drawPut(S){
+  const cv=$("cv_put"),ctx=cv.getContext("2d"),W=cv.width,Hh=cv.height;
+  const padL=44,padT=10,padR=14,padB=26,pw=W-padL-padR,ph=Hh-padT-padB;
+  ctx.clearRect(0,0,W,Hh);
+  const ymax=Math.max(10,Math.ceil(S.bufPeak/10)*10+5);
+  const ys=v=>padT+ph-Math.min(v,ymax)/ymax*ph;
+  const xt=axesTime(ctx,padL,padT,pw,ph,Hh,ymax,"nombre");
+  line(ctx,S.buf,xt,ys,GOLD,2.2,"rgba(200,144,42,0.18)");
+  // opérateurs occupés (échelle propre, on superpose en proportion de ymax pour lecture qualitative)
+  const occScaled=Array.from(S.occ,v=>v/4*ymax*0.9);
+  line(ctx,occScaled,xt,ys,GRN,1.6);
+}
+function drawPick(S){
+  const cv=$("cv_pick"),ctx=cv.getContext("2d"),W=cv.width,Hh=cv.height;
+  const padL=46,padT=10,padR=46,padB=26,pw=W-padL-padR,ph=Hh-padT-padB;
+  ctx.clearRect(0,0,W,Hh);
+  const ymax=Math.max(100,Math.ceil(S.lines/100)*100);
+  const ys=v=>padT+ph-Math.min(v,ymax)/ymax*ph;
+  const xt=axesTime(ctx,padL,padT,pw,ph,Hh,ymax,"lignes (cumul)");
+  line(ctx,S.rel,xt,ys,BLUE,2.0,null);
+  line(ctx,S.done,xt,ys,GRN,2.2,null);
+  // backlog axe droit
+  const wmax=Math.max(20,Math.ceil(Math.max(...S.wip)/20)*20);
+  const ysr=v=>padT+ph-Math.min(v,wmax)/wmax*ph;
+  line(ctx,S.wip,xt,ysr,RED,1.6,"rgba(178,74,58,0.10)");
+  ctx.fillStyle=RED;ctx.font="11px 'EB Garamond',serif";ctx.textAlign="left";
+  for(let g=0;g<=wmax;g+=wmax/4)ctx.fillText(f0(g),padL+pw+4,ysr(g)+4);
+  ctx.save();ctx.translate(W-8,padT+ph/2);ctx.rotate(-Math.PI/2);ctx.textAlign="center";
+  ctx.fillText("en-cours (lignes)",0,0);ctx.restore();
+  // vagues
+  ctx.strokeStyle=BLUE;ctx.setLineDash([2,3]);ctx.lineWidth=0.9;
+  WAVES.forEach(([wt])=>{ctx.beginPath();ctx.moveTo(xt(wt),padT);ctx.lineTo(xt(wt),padT+ph);ctx.stroke();});
+  ctx.setLineDash([]);
+}
+function updateSED(){
+  const rp=+$("s_rp").value, pk=+$("s_pk").value, mat=+$("s_mat").value, lines=+$("s_lines").value;
+  $("v_rp").textContent=rp; $("v_pk").textContent=pk; $("v_mat").textContent=f1(mat); $("v_lines").textContent=lines;
+  const S=runSED(rp,pk,mat,lines);
+  drawPut(S); drawPick(S);
+  const be=$("k_buf"); be.textContent="≈ "+f0(S.bufPeak)+" palettes";
+  be.className="v "+(S.bufPeak>45?"bad":S.bufPeak>20?"warn":"ok");
+  const ce=$("k_bufclear");
+  if(S.clearT){const h=6+((30+S.clearT)/60|0),mm=(30+S.clearT)%60;
+    ce.textContent="vers "+(h<10?"0":"")+h+"h"+(mm<10?"0":"")+mm; ce.className="v "+(S.clearT<470?"ok":"warn");}
+  else {ce.textContent="non résorbé"; ce.className="v bad";}
+  const pe=$("k_pku"); pe.textContent=f0(S.pkU*100)+" %";
+  pe.className="v "+(S.pkU>0.95?"bad":S.pkU>0.8?"warn":"ok");
+  const ba=$("k_back"); ba.textContent=S.backlog<1?"nul":("≈ "+f0(S.backlog)+" lignes");
+  ba.className="v "+(S.backlog>1?"bad":"ok");
+  let v="";
+  if(S.backlog>1) v="Sous-capacité de préparation : le backlog n'est pas résorbé. Renforcer l'effectif ou lisser les vagues.";
+  else if(S.pkU>0.9) v="Préparation <b>tendue</b> (utilisation élevée) : marge faible face aux aléas.";
+  else v="Effectif de préparation <b>correctement dimensionné</b> : chaque vague est absorbée avant la suivante.";
+  if(S.bufPeak>45) v+=" Le tampon de mise en stock devient critique le matin — ajouter un opérateur avant 10h.";
+  else if(rp<2) v+=" Avec un seul opérateur le matin, le tampon de palettes gonfle fortement.";
+  $("sed_verdict").innerHTML=v;
+}
+
+/* ---------- init ---------- */
+["s_dem","s_door","s_vf"].forEach(id=>$(id).addEventListener("input",()=>requestAnimationFrame(updateLWR)));
+["s_rp","s_pk","s_mat","s_lines"].forEach(id=>$(id).addEventListener("input",()=>requestAnimationFrame(updateSED)));
+updateLWR(); updateSED();
+</script>
+</body>
+</html>
